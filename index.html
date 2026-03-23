@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CanteenOS — Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    
+    <h1 style="text-align: center">Canteen</h1>
+    <span class="badge">Management System</span>
+  </div>
+  <nav>
+    <button class="active" onclick="switchPage('dashboard', this)">Dashboard</button>
+    <button onclick="switchPage('menu', this)">Menu</button>
+    <button onclick="switchPage('order', this)">Place Order</button>
+    <button onclick="switchPage('orders', this)">Orders</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="section-header">
+      <h2>Dashboard</h2>
+      <p>Today's overview of canteen operations</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Items</div>
+        <div class="stat-value accent" id="stat-items">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Orders</div>
+        <div class="stat-value" id="stat-orders">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Revenue</div>
+        <div class="stat-value accent" id="stat-revenue">₹0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Recent Orders</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="recentOrdersTable">
+            <tr><td colspan="5"><div class="empty"><div class="empty-icon">📋</div><p>No orders yet</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENU MANAGEMENT -->
+  <div class="page" id="page-menu">
+    <div class="section-header">
+      <h2>Menu Management</h2>
+      <p>Add, update, and remove food items from the canteen menu</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Add New Item</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Food Name</label>
+          <input type="text" id="food_name" placeholder="e.g. Masala Dosa">
+        </div>
+        <div class="form-group">
+          <label>Price (₹)</label>
+          <input type="number" id="price" placeholder="e.g. 60" min="0">
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="category">
+            <option>Breakfast</option>
+            <option>Lunch</option>
+            <option>Snacks</option>
+            <option>Drinks</option>
+            <option>Dinner</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Availability</label>
+          <select id="availability">
+            <option value="Available">Available</option>
+            <option value="Not Available">Not Available</option>
+          </select>
+        </div>
+        <div class="form-group full" style="flex-direction:row; justify-content:flex-end; gap:12px;">
+          <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+          <button class="btn btn-primary" onclick="addFood()" id="addBtn">
+            <span>Add Item</span>
+            <div class="spinner" id="addSpinner"></div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span>Current Menu</span>
+        <button class="btn btn-ghost btn-sm" onclick="loadMenu()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Price</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="menuTable">
+            <tr><td colspan="6"><div class="empty"><div class="empty-icon">🍽️</div><p>Loading menu...</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLACE ORDER -->
+  <div class="page" id="page-order">
+    <div class="section-header">
+      <h2>Place Order</h2>
+      <p>Select items from the menu and add to cart</p>
+    </div>
+
+    <!-- Customer info (stored locally, not sent to backend — backend doesn't have a customer table in this version) -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Customer Name</label>
+          <input type="text" id="cust_name" placeholder="Enter customer name">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="text" id="cust_phone" placeholder="e.g. 9876543210">
+        </div>
+      </div>
+    </div>
+
+    <div class="order-layout">
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+          <div style="font-family:'Syne',sans-serif; font-weight:700;">Select Items</div>
+          <input type="text" id="searchMenu" placeholder="Search..." style="width:180px; padding:8px 12px;" oninput="filterFoodCards()">
+        </div>
+        <div class="menu-grid" id="menuGrid">
+          <div class="empty"><div class="empty-icon">⏳</div><p>Loading menu...</p></div>
+        </div>
+      </div>
+
+      <div class="cart">
+        <div class="cart-title">
+          Cart
+          <div class="cart-count" id="cartCount">0</div>
+        </div>
+        <div class="cart-items" id="cartItems">
+          <div class="empty" style="padding:30px 0"><div class="empty-icon">🛒</div><p>No items added</p></div>
+        </div>
+        <div class="cart-divider"></div>
+        <div class="cart-total">
+          <span>Total</span>
+          <span class="cart-total-val" id="cartTotal">₹0</span>
+        </div>
+        <div class="form-group pay-select">
+          <label>Payment Mode</label>
+          <select id="paymentMode">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Card">Card</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="placeOrder()">
+          Confirm Order
+        </button>
+        <button class="btn btn-ghost" style="width:100%; justify-content:center; margin-top:8px;" onclick="clearCart()">
+          Clear Cart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDERS LIST -->
+  <!-- Backend returns: order_id, total_price, items[] -->
+  <!-- items[] contains: food_name, price, quantity -->
+  <div class="page" id="page-orders">
+    <div class="section-header">
+      <h2>All Orders</h2>
+      <p>View all placed orders</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span>Order History</span>
+        <button class="btn btn-ghost btn-sm" onclick="loadOrders()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Items Ordered</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTable">
+            <tr><td colspan="5"><div class="empty"><div class="empty-icon">📦</div><p>No orders found</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div id="toast-container"></div>
+<script src="script.js"></script>
+</body>
+</html>
